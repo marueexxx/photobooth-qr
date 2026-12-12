@@ -1,1 +1,67 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maruee PhotoBooth Studio</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #faf8f5;
+      color: #1f2937;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 20px;
+    }
+    .card {
+      background: #ffffff;
+      border: 2px solid #c5a059;
+      border-radius: 16px;
+      padding: 28px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+    .sub {
+      color: #6b7280;
+      font-size: 13px;
+      margin-bottom: 20px;
+    }
+    .badge {
+      display: inline-block;
+      background: #fffbeb;
+      border: 1px solid #c5a059;
+      color: #92400e;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Maruee: PhotoBooth Studio</h1>
+    <div class="sub">Digital Copy Preview</div>
+    <div class="badge" id="modeBadge">Loading format...</div>
+  </div>
+  <script>
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode") || "livePhoto";
+    const labels = {
+      livePhoto: "Selected Format: Live Photo",
+      boomerang: "Selected Format: Boomerang",
+      gifBundle: "Selected Format: GIF"
+    };
+    document.getElementById("modeBadge").textContent = labels[mode] || mode;
+  </script>
+</body>
+</html>
