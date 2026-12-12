@@ -99,7 +99,7 @@
 <body>
   <div class="header">
     <h1>Maruee: PhotoBooth Studio</h1>
-    <p id="templateMeta">Template: Classic Studio</p>
+    <p id="templateMeta">Template: Classic Studio • Theme: original</p>
   </div>
 
   <div class="copies-grid" id="copiesGrid">
@@ -123,87 +123,67 @@
   </div>
 
   <script>
-    function decodeBase64Url(str) {
-      const normalized = str.replace(/-/g, "+").replace(/_/g, "/");
-      const pad = normalized.length % 4;
-      const padded = pad ? normalized + "=".repeat(4 - pad) : normalized;
-      return atob(padded);
-    }
-
-    function filterCss(theme) {
-      switch (theme) {
-        case "softBright": return "brightness(1.08) contrast(1.03)";
-        case "warmVintage": return "sepia(0.35) contrast(1.05)";
-        case "bwClassic": return "grayscale(100%) contrast(1.1)";
-        default: return "none";
-      }
-    }
-
     (function init() {
       const params = new URLSearchParams(window.location.search);
-      const rawData = params.get("data");
-      if (!rawData) {
-        document.getElementById("liveStatus").textContent = "Waiting for QR session payload";
+      const template = params.get("template") || "Classic Studio";
+      const theme = params.get("theme") || "original";
+      const footer = params.get("footer") || "Maruee & Co.";
+      const date = params.get("date") || "";
+      const poses = Math.max(1, parseInt(params.get("poses") || "3", 10));
+      const liveEnabled = params.get("live") !== "0";
+
+      document.getElementById("templateMeta").textContent =
+        "Template: " + template + " • Theme: " + theme;
+
+      const themedFooter = document.getElementById("themedFooter");
+      const themedDate = document.getElementById("themedDate");
+      const themedImg = document.getElementById("themedImg");
+
+      themedFooter.textContent = footer;
+      themedDate.textContent = date;
+
+      const sampleFrames = Array.from({ length: poses }, (_, i) => {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300">
+          <rect width="100%" height="100%" fill="${i % 2 === 0 ? "#fef3c7" : "#e0f2fe"}"/>
+          <text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle"
+                font-family="sans-serif" font-size="28" font-weight="bold" fill="#1f2937">
+            Pose ${i + 1} (${theme})
+          </text>
+        </svg>`;
+        return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+      });
+
+      function filterCss(t) {
+        switch (t) {
+          case "softBright": return "brightness(1.08) contrast(1.03)";
+          case "warmVintage": return "sepia(0.35) contrast(1.05)";
+          case "bwClassic": return "grayscale(100%) contrast(1.1)";
+          default: return "none";
+        }
+      }
+
+      themedImg.src = sampleFrames[0];
+      themedImg.style.filter = filterCss(theme);
+
+      const liveCard = document.getElementById("liveCopyCard");
+      if (!liveEnabled) {
+        liveCard.innerHTML =
+          '<div class="copy-title">Live Photo Copy</div><div class="disabled-note">Live Photo is disabled in booth settings.</div>';
         return;
       }
 
-      try {
-        const jsonStr = decodeURIComponent(decodeBase64Url(decodeURIComponent(rawData)));
-        const data = JSON.parse(jsonStr);
+      const liveImg = document.getElementById("liveImg");
+      const liveStatus = document.getElementById("liveStatus");
+      let idx = 0;
+      liveImg.src = sampleFrames[0];
+      liveImg.style.filter = filterCss(theme);
+      liveStatus.textContent = "Live Motion Active (" + sampleFrames.length + " poses)";
 
-        document.getElementById("templateMeta").textContent =
-          "Template: " + (data.template || "Classic Studio") + " • Theme: " + (data.theme || "original");
-
-        const themedCard = document.getElementById("themedCopyCard");
-        const themedFrame = document.getElementById("themedFrame");
-        const themedImg = document.getElementById("themedImg");
-        const themedFooter = document.getElementById("themedFooter");
-        const themedDate = document.getElementById("themedDate");
-
-        if (data.bg) themedCard.style.backgroundColor = data.bg;
-        if (data.text) themedCard.style.color = data.text;
-        if (data.border) themedFrame.style.borderColor = data.border;
-        themedFooter.textContent = data.footer || "Maruee & Co.";
-        themedDate.textContent = data.date || "";
-        themedImg.style.filter = filterCss(data.theme);
-
-        const frames = (data.frames || []).map((f) => {
-          const binary = decodeBase64Url(f);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-          const blob = new Blob([bytes], { type: "image/png" });
-          return URL.createObjectURL(blob);
-        });
-
-        if (frames.length > 0) {
-          themedImg.src = frames[0];
-        }
-
-        const liveCard = document.getElementById("liveCopyCard");
-        const liveImg = document.getElementById("liveImg");
-        const liveStatus = document.getElementById("liveStatus");
-
-        if (data.live === false) {
-          liveCard.innerHTML =
-            '<div class="copy-title">Live Photo Copy</div><div class="disabled-note">Live Photo is disabled in booth settings.</div>';
-          return;
-        }
-
-        if (frames.length > 0) {
-          let idx = 0;
-          liveImg.src = frames[0];
-          liveImg.style.filter = filterCss(data.theme);
-          liveStatus.textContent = "Live Motion Active (" + frames.length + " frame" + (frames.length > 1 ? "s" : "") + ")";
-
-          if (frames.length > 1) {
-            setInterval(() => {
-              idx = (idx + 1) % frames.length;
-              liveImg.src = frames[idx];
-            }, 450);
-          }
-        }
-      } catch (err) {
-        document.getElementById("liveStatus").textContent = "Could not parse QR payload";
+      if (sampleFrames.length > 1) {
+        setInterval(() => {
+          idx = (idx + 1) % sampleFrames.length;
+          liveImg.src = sampleFrames[idx];
+        }, 450);
       }
     })();
   </script>
